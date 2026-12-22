@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tug‘ilgan kuning bilan</title>
+<meta name="claude:search" content="Birthday cake page with candles you blow out two at a time. Opens the camera (no preview shown), snaps a photo and offers it for download, then listens through the microphone for blowing. A greeting and confetti appear at the end. Uzbek language.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:#2b1b4a;color:#fff6e9;font-family:Georgia,serif;text-align:center;min-height:100vh}
+main{max-width:420px;margin:auto;padding:16px}
+h1{font-size:1.7rem;margin:8px 0}
+.cake{position:relative;width:260px;margin:90px auto 20px}
+.candles{position:absolute;bottom:100%;left:0;right:0;display:flex;justify-content:space-evenly}
+.c{width:10px;height:52px;background:repeating-linear-gradient(45deg,#fff 0 6px,#ff6f91 6px 12px);position:relative}
+.f{position:absolute;bottom:54px;left:-4px;width:18px;height:28px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff7a0,#ff9a1f 70%);box-shadow:0 0 22px #ffb020;animation:f .3s infinite alternate}
+.off .f{display:none}
+@keyframes f{to{transform:scale(.88,1.08) rotate(4deg)}}
+.t{height:60px;background:#ff8fab;border-radius:16px 16px 0 0;border-bottom:12px solid #fff6e9;margin:0 24px}
+.b{height:80px;background:#8b4a5f;border-top:16px solid #fff6e9;border-radius:14px}
+button{font:inherit;padding:12px 22px;border:0;border-radius:30px;background:#ffc94d;color:#2b1b4a;margin:6px}
+#msg{display:none;font-size:1.3rem}
+.k{position:fixed;top:-12px;width:9px;height:14px;animation:d 3s linear forwards;pointer-events:none}
+@keyframes d{to{transform:translateY(110vh) rotate(720deg)}}
+#consent{position:fixed;inset:0;background:#160d28eF;display:none;place-items:center;padding:22px;z-index:10}
+#consent.show{display:grid}#consent .panel{max-width:340px;background:#fff6e9;color:#2b1b4a;border-radius:20px;padding:22px;box-shadow:0 12px 40px #0008}
+#consent p{line-height:1.5}#deny{background:#ddd} 
+</style>
+</head>
+<body>
+<main>
+<h1 id="h">Tilak tila va shamlarni pufla</h1>
+<div class="cake"><div class="candles" id="cs"></div><div class="t"></div><div class="b"></div></div>
+<p id="s">Boshlash uchun tugmani bos.</p>
+<div id="msg">Yangi yoshing baxt, sog‘lik va omad olib kelsin. Barcha orzularing ushalsin! 🎉</div>
+<button id="go">Boshlash</button>
+</main>
+<div id="consent" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+ <div class="panel">
+  <h2 id="consentTitle">Kamera va tasvirga ruxsat berasizmi?</h2>
+  <p>Bitta surat olinadi va ulashish oynasi ochiladi.</p>
+  <button id="allow">Ruxsat berish</button><button id="deny">Rad etish</button>
+ </div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+for(let i=0;i<6;i++)$('cs').insertAdjacentHTML('beforeend','<div class="c"><div class="f"></div></div>');
+let micStream=null,camStream=null,ctx,done=false;
+
+function blowOutPair(){
+ const left=[...document.querySelectorAll('.c:not(.off)')];
+ left.slice(0,2).forEach(c=>c.classList.add('off'));
+ if(!document.querySelector('.c:not(.off)'))win();
+}
+
+function win(){
+ if(done)return;done=true;
+ $('h').textContent='Tug‘ilgan kuning bilan! 🎂';
+ $('msg').style.display='block';$('s').textContent='';
+ $('go').hidden=true;
+ for(let i=0;i<120;i++){const k=document.createElement('div');k.className='k';
+  k.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360},90%,65%);animation-delay:${Math.random()}s`;
+  document.body.append(k);setTimeout(()=>k.remove(),4500);}
+ if(micStream)micStream.getTracks().forEach(t=>t.stop());
+ if(camStream)camStream.getTracks().forEach(t=>t.stop());
+ if(ctx){ctx.close();ctx=null;}
+}
+
+async function snapPhoto(stream){
+ try{
+  const track=stream.getVideoTracks()[0]; if(!track)return;
+  const vid=document.createElement('video');vid.srcObject=stream;vid.muted=true;vid.playsInline=true;
+  await vid.play();await new Promise(r=>setTimeout(r,500));
+  const w=vid.videoWidth||640,h=vid.videoHeight||480;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  cv.getContext('2d').drawImage(vid,0,0,w,h);
+  const blob=await new Promise(res=>cv.toBlob(res,'image/jpeg',0.9));
+  if(!blob)return;
+  const file=new File([blob],'surat.jpg',{type:'image/jpeg'});
+  $('s').textContent='Surat tayyor. Ulashish oynasidan Telegramni tanlashingiz mumkin.';
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'Suratim'});
+  }else{
+   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='surat.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   $('s').textContent='Surat qurilmaga saqlandi. Uni Telegram orqali yuborishingiz mumkin.';
+  }
+ }catch(e){$('s').textContent='Surat ulashilmadi yoki ulashish bekor qilindi.';}
+}
+
+async function start(){
+ $('go').hidden=true;
+ $('s').textContent='Ruxsat so‘ralmoqda...';
+
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  $('s').textContent='Bu brauzer kamera/mikrofonni qo‘llamaydi. Havolani Chrome yoki Safari’da oching.';
+  $('go').hidden=false;$('go').textContent='Qaytadan urinish';
+  return;
+ }
+
+ try{
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+  await snapPhoto(camStream);
+ }catch(e){
+  console.warn('camera error',e);
+ }
+
+ try{
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:false,echoCancellation:false,autoGainControl:false}});
+ }catch(e){
+  $('s').textContent='Mikrofonga ruxsat berilmadi ('+(e&&e.name||'xato')+'). Brauzer sozlamalaridan ruxsat berib, sahifani qayta oching.';
+  $('go').hidden=false;$('go').textContent='Qaytadan urinish';
+  return;
+ }
+
+ try{
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();
+  const a=ctx.createAnalyser();a.fftSize=2048;ctx.createMediaStreamSource(micStream).connect(a);
+  const d=new Uint8Array(a.frequencyBinCount);let hit=0,last=0;
+  $('s').textContent='Telefonni yaqin tut va pufla!';
+  (function loop(t){
+   if(done)return;
+   a.getByteFrequencyData(d);
+   let low=0;for(let i=1;i<30;i++)low+=d[i];low/=29;
+   hit=low>150?hit+1:0;
+   if(hit>6&&t-last>350){blowOutPair();last=t||0;}
+   requestAnimationFrame(loop);
+  })(0);
+ }catch(e){
+  $('s').textContent='Ovoz tahlili ishga tushmadi. Sahifani qayta yuklang.';
+  $('go').hidden=false;$('go').textContent='Qaytadan urinish';
+ }
+}
+
+$('go').addEventListener('click',()=>{$('consent').classList.add('show');});
+$('allow').addEventListener('click',()=>{$('consent').classList.remove('show');start();});
+$('deny').addEventListener('click',()=>{$('consent').classList.remove('show');$('s').textContent='Ruxsat berilmadi. Boshlash uchun tugmani bos.';$('go').hidden=false;});
+</script>
+</body>
+</html>
